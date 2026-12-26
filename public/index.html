@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Long-Term Care Cost Planner</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#f6f4ef;color:#16130e}
+  main{max-width:880px;margin:0 auto;padding:24px 16px 48px}
+  h1{font-size:2rem;margin:.2em 0}.accent{color:#c8102e}
+  form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;background:#fff;padding:18px;border:2px solid #16130e}
+  label{font-weight:600;display:block}input,select{width:100%;padding:9px;margin-top:5px;border:1px solid #555;font-size:1rem}
+  button{background:#c8102e;color:#fff;border:0;padding:12px 20px;font-size:1rem;font-weight:700;cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #16130e;outline-offset:2px}
+  table{border-collapse:collapse;width:100%;background:#fff;margin:12px 0}
+  th,td{border:1px solid #999;padding:8px;text-align:left}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}
+  .card{background:#16130e;color:#f6f4ef;padding:14px}.card b{font-size:1.35rem;display:block}
+  .error{color:#c8102e;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <p class="accent"><strong>Sample-data demo — illustrative costs, not a quote or financial advice.</strong></p>
+  <h1>Long-Term Care <span class="accent">Cost Planner</span></h1>
+  <p>Project what long-term care could cost at your chosen start age (with inflation),
+     then check funding from earmarked savings, monthly income, and a sample insurance
+     benefit with an elimination period and benefit cap — and see the gap.</p>
+
+  <form id="planner" aria-describedby="form-error">
+    <div><label for="currentAge">Current age</label><input id="currentAge" type="number" value="55" min="18" max="100" required></div>
+    <div><label for="careStartAge">Care starts at age</label><input id="careStartAge" type="number" value="80" min="18" max="110" required></div>
+    <div><label for="setting">Care setting</label>
+      <select id="setting">
+        <option value="home-care">Home care (aide, part-time)</option>
+        <option value="assisted-living" selected>Assisted living</option>
+        <option value="memory-care">Memory care</option>
+        <option value="nursing-semi">Nursing home (semi-private)</option>
+        <option value="nursing-private">Nursing home (private room)</option>
+      </select></div>
+    <div><label for="durationYears">Years of care</label><input id="durationYears" type="number" value="3" min="0.5" max="20" step="0.5" required></div>
+    <div><label for="inflationPct">Cost inflation %/yr</label><input id="inflationPct" type="number" value="3" min="0" max="10" step="0.5" required></div>
+    <div><label for="savings">Earmarked savings ($)</label><input id="savings" type="number" value="150000" min="0" required></div>
+    <div><label for="income">Monthly income during care ($)</label><input id="income" type="number" value="2500" min="0" required></div>
+    <div><label for="benefit">Insurance benefit ($/mo)</label><input id="benefit" type="number" value="4000" min="0" required></div>
+    <div><label for="benefitYears">Benefit period (years)</label><input id="benefitYears" type="number" value="3" min="0" max="20" required></div>
+    <div><label for="eliminationDays">Elimination period</label>
+      <select id="eliminationDays"><option>0</option><option>30</option><option>60</option><option selected>90</option><option>180</option></select></div>
+    <div><label for="returnPct">Savings return %/yr</label><input id="returnPct" type="number" value="4" min="0" max="12" step="0.5" required></div>
+    <div><button type="submit">Run plan</button></div>
+  </form>
+  <p id="form-error" class="error" role="alert"></p>
+  <section id="results" aria-live="polite"></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const money = (c) => "$" + Math.round(c / 100).toLocaleString("en-US");
+document.getElementById("planner").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  $("form-error").textContent = "";
+  const profile = {
+    currentAge: +$("currentAge").value, careStartAge: +$("careStartAge").value,
+    setting: $("setting").value, durationYears: +$("durationYears").value,
+    inflationPct: +$("inflationPct").value,
+    earmarkedSavingsCents: Math.round(+$("savings").value * 100),
+    monthlyIncomeCents: Math.round(+$("income").value * 100),
+    insuranceMonthlyBenefitCents: Math.round(+$("benefit").value * 100),
+    insuranceBenefitYears: +$("benefitYears").value,
+    eliminationDays: +$("eliminationDays").value, savingsReturnPct: +$("returnPct").value,
+  };
+  const res = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(profile) });
+  const data = await res.json();
+  if (!res.ok) { $("form-error").textContent = Object.values(data.fields || { e: data.error }).join(" "); return; }
+  const r = data.result, f = r.funding;
+  $("results").innerHTML = `
+    <div class="cards">
+      <div class="card">Monthly cost at ${profile.careStartAge}<b>${money(r.monthlyAtStartCents)}</b>today: ${money(r.monthlyTodayCents)}</div>
+      <div class="card">Total care cost<b>${money(r.totalCostCents)}</b>${profile.durationYears} years, inflated</div>
+      <div class="card">Funding gap<b>${money(f.gapCents)}</b>${r.status} · ${Math.round(r.coverageRatio * 100)}% covered</div>
+      <div class="card">Save monthly to close gap<b>${money(r.monthlySavingNeededCents)}</b>until age ${profile.careStartAge}</div>
+    </div>
+    <table><caption>Funding breakdown</caption>
+      <tr><th scope="row">Insurance (after ${profile.eliminationDays}-day elimination)</th><td>${money(f.insuranceCents)}</td></tr>
+      <tr><th scope="row">Monthly income over care period</th><td>${money(f.incomeCents)}</td></tr>
+      <tr><th scope="row">Earmarked savings used</th><td>${money(f.savingsUsedCents)}</td></tr>
+      <tr><th scope="row">Out-of-pocket during elimination period</th><td>${money(r.eliminationCostCents)}</td></tr>
+      <tr><th scope="row">Savings runway at net monthly cost</th><td>${r.savingsRunwayMonths === null ? "No net cost" : r.savingsRunwayMonths + " months"}</td></tr>
+    </table>
+    <table><caption>Same plan in every care setting</caption>
+      <tr><th scope="col">Setting</th><th scope="col">Monthly at start</th><th scope="col">Total</th><th scope="col">Gap</th></tr>
+      ${data.comparison.map(c => `<tr><td>${c.label}</td><td>${money(c.monthlyAtStartCents)}</td><td>${money(c.totalCostCents)}</td><td>${money(c.gapCents)}</td></tr>`).join("")}
+    </table>
+    <p>${r.disclaimer}</p>`;
+});
+</script>
+</body>
+</html>
