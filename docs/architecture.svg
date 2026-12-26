@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="240" viewBox="0 0 920 240" role="img" aria-label="Long-Term Care Cost Planner architecture">
+  <rect width="920" height="240" fill="#f6f4ef"/>
+  <g font-family="system-ui,sans-serif" font-size="15" fill="#16130e">
+    <rect x="20" y="40" width="190" height="70" fill="#ffffff" stroke="#16130e" stroke-width="2"/>
+    <text x="115" y="70" text-anchor="middle" font-weight="bold">Planner UI</text>
+    <text x="115" y="92" text-anchor="middle">React + TypeScript</text>
+    <text x="235" y="80" text-anchor="middle" font-size="22">→</text>
+    <rect x="265" y="40" width="190" height="70" fill="#ffffff" stroke="#16130e" stroke-width="2"/>
+    <text x="360" y="70" text-anchor="middle" font-weight="bold">POST /api/analyze</text>
+    <text x="360" y="92" text-anchor="middle">Node.js REST API</text>
+    <text x="480" y="80" text-anchor="middle" font-size="22">→</text>
+    <rect x="510" y="40" width="200" height="70" fill="#c8102e"/>
+    <text x="610" y="70" text-anchor="middle" font-weight="bold" fill="#ffffff">lib/ltc.js</text>
+    <text x="610" y="92" text-anchor="middle" fill="#ffffff">inflation · funding · gap</text>
+    <text x="735" y="80" text-anchor="middle" font-size="22">→</text>
+    <rect x="765" y="40" width="140" height="70" fill="#16130e"/>
+    <text x="835" y="70" text-anchor="middle" font-weight="bold" fill="#f6f4ef">Results</text>
+    <text x="835" y="92" text-anchor="middle" fill="#f6f4ef">gap + saving plan</text>
+    <rect x="265" y="150" width="190" height="60" fill="#ffffff" stroke="#16130e"/>
+    <text x="360" y="175" text-anchor="middle" font-weight="bold">Validation</text>
+    <text x="360" y="196" text-anchor="middle">400 + field errors</text>
+    <rect x="510" y="150" width="200" height="60" fill="#ffffff" stroke="#16130e"/>
+    <text x="610" y="175" text-anchor="middle" font-weight="bold">Compare + sensitivity</text>
+    <text x="610" y="196" text-anchor="middle">settings · duration · inflation</text>
+    <rect x="20" y="150" width="190" height="60" fill="#ffffff" stroke="#16130e"/>
+    <text x="115" y="175" text-anchor="middle" font-weight="bold">Saved scenarios</text>
+    <text x="115" y="196" text-anchor="middle">in-memory via REST</text>
+  </g>
+</svg>
